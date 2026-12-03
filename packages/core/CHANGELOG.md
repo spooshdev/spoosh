@@ -3,6 +3,7 @@
 ## 0.20.0
 
 - Add optional `beforeFetch` hook to `PluginContext`, awaited right before the real network request (used by devtool request delay)
+- Set `request.signal` before middleware runs, so `abort()` also cancels requests that have not reached the network yet
 
 ## 0.19.0
 

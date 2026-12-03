@@ -127,6 +127,7 @@ export type PluginContextBase = {
   /**
    * Awaited right before the real network request, after every middleware has run.
    * Runs once per network call, so it does not run on cache hits and runs again on each retry.
+   * `request.signal` is already set when it runs, so it can stop early when the request is aborted.
    * Used by devtools to simulate network latency.
    *
    * @example

@@ -187,6 +187,7 @@ export function createInfiniteReadController<
     const signal = abortController.signal;
 
     const context = createContext(pageKey, mergedRequest);
+    context.request.signal = signal;
 
     const coreFetch = async (): Promise<SpooshResponse<TData, TError>> => {
       try {
@@ -391,6 +392,7 @@ export function createInfiniteReadController<
       const signal = abortController.signal;
 
       const context = createContext(newFirstPageKey, activeInitialRequest);
+      context.request.signal = signal;
 
       if (force) {
         context.forceRefetch = true;

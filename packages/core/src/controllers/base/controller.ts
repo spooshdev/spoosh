@@ -34,7 +34,7 @@ export function createOperationController<TData, TError>(
     options: initialRequestOptions,
   });
 
-  let abortController: AbortController | null = null;
+  const pendingAbortControllers = new Set<AbortController>();
   const temp = new Map<string, unknown>();
   let pluginOptions: unknown = undefined;
   const initialState = createInitialState<TData, TError>();
@@ -117,10 +117,11 @@ export function createOperationController<TData, TError>(
         context.forceRefetch = true;
       }
 
-      const coreFetch = async (): Promise<SpooshResponse<TData, TError>> => {
-        abortController = new AbortController();
-        context.request.signal = abortController.signal;
+      const abortController = new AbortController();
+      context.request.signal = abortController.signal;
+      pendingAbortControllers.add(abortController);
 
+      const coreFetch = async (): Promise<SpooshResponse<TData, TError>> => {
         try {
           const response = await fetchFn(context.request);
           return response;
@@ -143,7 +144,13 @@ export function createOperationController<TData, TError>(
 
       stateManager.setPendingPromise(queryKey, middlewarePromise);
 
-      const finalResponse = await middlewarePromise;
+      let finalResponse: SpooshResponse<TData, TError>;
+
+      try {
+        finalResponse = await middlewarePromise;
+      } finally {
+        pendingAbortControllers.delete(abortController);
+      }
 
       stateManager.setPendingPromise(queryKey, undefined);
 
@@ -175,8 +182,11 @@ export function createOperationController<TData, TError>(
     },
 
     abort() {
-      abortController?.abort();
-      abortController = null;
+      for (const abortController of pendingAbortControllers) {
+        abortController.abort();
+      }
+
+      pendingAbortControllers.clear();
     },
 
     async refetch() {

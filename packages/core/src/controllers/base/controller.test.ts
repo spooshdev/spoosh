@@ -347,6 +347,77 @@ describe("createOperationController", () => {
       const response = await executePromise;
       expect(response.status).toBe(200);
     });
+
+    it("should abort a request that is still in middleware before the fetch", async () => {
+      let markMiddlewareStarted: () => void = () => {};
+      const middlewareStarted = new Promise<void>((resolve) => {
+        markMiddlewareStarted = resolve;
+      });
+      let continueMiddleware: () => void = () => {};
+
+      const pluginExecutor = createPluginExecutor([
+        {
+          name: "test:wait",
+          operations: ["read"],
+          middleware: async (_context, next) => {
+            markMiddlewareStarted();
+            await new Promise<void>((resolve) => {
+              continueMiddleware = resolve;
+            });
+            return next();
+          },
+        },
+      ]);
+
+      let receivedSignal: AbortSignal | undefined;
+
+      const controller = createOperationController({
+        operationType: "read",
+        path: "posts",
+        method: "GET",
+        tags: ["posts"],
+        stateManager: createStateManager(),
+        eventEmitter: createEventEmitter(),
+        pluginExecutor,
+        fetchFn: async (request) => {
+          receivedSignal = request.signal;
+          return { status: 200, data: "data", error: undefined };
+        },
+      });
+
+      const executePromise = controller.execute();
+
+      await middlewareStarted;
+      controller.abort();
+      continueMiddleware();
+      await executePromise;
+
+      expect(receivedSignal?.aborted).toBe(true);
+    });
+
+    it("should only abort requests that are still pending", async () => {
+      const signals: AbortSignal[] = [];
+
+      const controller = createOperationController({
+        operationType: "read",
+        path: "posts",
+        method: "GET",
+        tags: ["posts"],
+        stateManager: createStateManager(),
+        eventEmitter: createEventEmitter(),
+        pluginExecutor: createPluginExecutor([]),
+        fetchFn: async (request) => {
+          signals.push(request.signal as AbortSignal);
+          return { status: 200, data: "data", error: undefined };
+        },
+      });
+
+      await controller.execute();
+      controller.abort();
+
+      expect(signals).toHaveLength(1);
+      expect(signals[0]?.aborted).toBe(false);
+    });
   });
 
   describe("getState", () => {

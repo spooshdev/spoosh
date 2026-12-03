@@ -33,7 +33,7 @@ async function setupClient(delay: number) {
 
   const coreFetch = vi.fn().mockResolvedValue({ data: "fresh", status: 200 });
 
-  const run = (queryKey: string) => {
+  const run = (queryKey: string, signal?: AbortSignal) => {
     const context = pluginExecutor.createContext({
       operationType: "read",
       path: "posts",
@@ -41,7 +41,7 @@ async function setupClient(delay: number) {
       queryKey,
       tags: [],
       requestTimestamp: Date.now(),
-      request: { headers: {} },
+      request: { headers: {}, signal },
       temp: new Map(),
       stateManager,
       eventEmitter,
@@ -89,6 +89,32 @@ describe("devtool request delay", () => {
       status: 200,
     });
     expect(coreFetch).not.toHaveBeenCalled();
+  });
+
+  it("stops waiting when the request is aborted during the delay", async () => {
+    const { run, coreFetch } = await setupClient(1000);
+    const abortController = new AbortController();
+
+    const promise = run("posts-key", abortController.signal);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(coreFetch).not.toHaveBeenCalled();
+
+    abortController.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(coreFetch).toHaveBeenCalledTimes(1);
+    await promise;
+  });
+
+  it("skips the delay when the request is already aborted", async () => {
+    const { run, coreFetch } = await setupClient(1000);
+    const abortController = new AbortController();
+    abortController.abort();
+
+    await run("posts-key", abortController.signal);
+
+    expect(coreFetch).toHaveBeenCalledTimes(1);
   });
 
   it("fetches at once when the delay is off", async () => {

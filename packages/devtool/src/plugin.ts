@@ -74,14 +74,24 @@ export function devtool(
 
   const delayRequest = async (context: PluginContext): Promise<void> => {
     const delay = getRequestDelay();
+    const signal = context.request.signal;
 
-    if (delay === 0) return;
+    if (delay === 0 || signal?.aborted) return;
 
     context.tracer?.("spoosh:devtool")?.log(`Request delayed by ${delay}ms`, {
       color: "warning",
     });
 
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", finish);
+        resolve();
+      };
+
+      const timer = setTimeout(finish, delay);
+      signal?.addEventListener("abort", finish);
+    });
   };
 
   return {
