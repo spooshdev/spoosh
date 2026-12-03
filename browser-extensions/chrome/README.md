@@ -66,3 +66,9 @@ Steps to get the OAuth values (from the [Chrome Web Store API guide](https://dev
 3. Create an OAuth client of type **Web application** with `https://developers.google.com/oauthplayground` as an authorized redirect URI.
 4. In the [OAuth Playground](https://developers.google.com/oauthplayground), open the settings, turn on **Use your own OAuth credentials**, and enter the client ID and secret.
 5. Authorize the scope `https://www.googleapis.com/auth/chromewebstore` with the Google account that owns the extension, then click **Exchange authorization code for tokens** and copy the refresh token.
+
+### Keepalive
+
+Google drops a refresh token that is not used for 6 months. [`.github/workflows/chrome-web-store-keepalive.yml`](../../.github/workflows/chrome-web-store-keepalive.yml) runs on the 1st of every month and only checks the credentials and reads the item status (no upload, no publish), so the token stays active between releases.
+
+Run it by hand from the Actions tab to test the secrets before the first release. If it fails with `invalid_grant`, get a new refresh token from the OAuth Playground and update `CWS_REFRESH_TOKEN`.

@@ -2,7 +2,9 @@
 #
 # Upload a zip to the Chrome Web Store (API v2) and submit it for publishing.
 #
-# Usage: publish-chrome-extension.sh <zip-file> <version>
+# Usage:
+#   publish-chrome-extension.sh <zip-file> <version>   upload and submit for review
+#   publish-chrome-extension.sh --check                check credentials and print item status
 #
 # Required env:
 #   CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN  OAuth credentials of the item owner
@@ -14,8 +16,14 @@
 
 set -euo pipefail
 
-ZIP_FILE="${1:?zip file is required}"
-VERSION="${2:?version is required}"
+MODE="publish"
+
+if [[ "${1:-}" == "--check" ]]; then
+  MODE="check"
+else
+  ZIP_FILE="${1:?zip file is required}"
+  VERSION="${2:?version is required}"
+fi
 
 : "${CWS_CLIENT_ID:?CWS_CLIENT_ID is required}"
 : "${CWS_CLIENT_SECRET:?CWS_CLIENT_SECRET is required}"
@@ -129,15 +137,30 @@ publish() {
   log "Publish response: $(jq -c '{state, warningInfo}' <<<"$response")"
 }
 
+print_status() {
+  local status="$1"
+
+  log "Credentials OK"
+  log "Published: $(jq -c '.publishedItemRevisionStatus | {state, versions: [.distributionChannels[]?.crxVersion]}' <<<"$status")"
+  log "Submitted: $(jq -c '.submittedItemRevisionStatus // null | if . then {state, versions: [.distributionChannels[]?.crxVersion]} else null end' <<<"$status")"
+}
+
 main() {
   local status
 
-  [[ -f "$ZIP_FILE" ]] || fail "Zip file not found: ${ZIP_FILE}"
+  if [[ "$MODE" == "publish" ]]; then
+    [[ -f "$ZIP_FILE" ]] || fail "Zip file not found: ${ZIP_FILE}"
+  fi
 
   ACCESS_TOKEN=$(fetch_access_token)
   [[ -n "$ACCESS_TOKEN" ]] || fail "Token response has no access_token"
 
   status=$(fetch_status) || fail "fetchStatus failed: ${status}"
+
+  if [[ "$MODE" == "check" ]]; then
+    print_status "$status"
+    return 0
+  fi
 
   if is_version_already_submitted "$status"; then
     log "Version ${VERSION} is already published or in review, nothing to do"
