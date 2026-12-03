@@ -1,0 +1,114 @@
+name: Release Chrome Extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "browser-extensions/chrome/manifest.json"
+  workflow_dispatch:
+
+concurrency:
+  group: release-chrome-extension
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+
+    defaults:
+      run:
+        working-directory: browser-extensions/chrome
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          manifest_version=$(jq -r .version manifest.json)
+          package_version=$(jq -r .version package.json)
+
+          if [[ "$manifest_version" != "$package_version" ]]; then
+            echo "::error::manifest.json ($manifest_version) and package.json ($package_version) versions differ"
+            exit 1
+          fi
+
+          tag="chrome-devtools@${manifest_version}"
+
+          echo "version=${manifest_version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "${tag} is already released, skipping"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup pnpm
+        if: steps.version.outputs.released == 'false'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        if: steps.version.outputs.released == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.version.outputs.released == 'false'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        if: steps.version.outputs.released == 'false'
+        working-directory: .
+        run: pnpm build
+
+      - name: Lint and typecheck
+        if: steps.version.outputs.released == 'false'
+        run: pnpm lint && pnpm typecheck
+
+      - name: Build extension
+        if: steps.version.outputs.released == 'false'
+        run: pnpm build
+
+      - name: Zip extension
+        if: steps.version.outputs.released == 'false'
+        id: zip
+        run: |
+          zip_file="${RUNNER_TEMP}/spoosh-devtools-${{ steps.version.outputs.version }}.zip"
+          (cd dist && zip -r -X "$zip_file" . -x ".vite/*")
+          echo "file=${zip_file}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload zip artifact
+        if: steps.version.outputs.released == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: spoosh-devtools-${{ steps.version.outputs.version }}
+          path: ${{ steps.zip.outputs.file }}
+
+      - name: Publish to Chrome Web Store
+        if: steps.version.outputs.released == 'false'
+        working-directory: .
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: mcjbgbkoieeebhflnehdbfkidlpkjdhi
+        run: |
+          bash .github/scripts/publish-chrome-extension.sh \
+            "${{ steps.zip.outputs.file }}" \
+            "${{ steps.version.outputs.version }}"
+
+      - name: Tag release
+        if: steps.version.outputs.released == 'false'
+        run: |
+          git tag "${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
