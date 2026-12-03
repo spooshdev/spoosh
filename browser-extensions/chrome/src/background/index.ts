@@ -3,11 +3,14 @@ import {
   EXTENSION_MESSAGE_SOURCE,
   type PageMessage,
   type ExtensionCommand,
+  type RequestDelayChangedPayload,
 } from "../shared/protocol";
 import {
   CONNECTION_NAME,
   DEVTOOLS_PAGE_CONNECTION_NAME,
+  REQUEST_DELAY_BADGE_COLOR,
 } from "../shared/constants";
+import { formatRequestDelayBadge } from "../shared/request-delay";
 
 interface TabConnection {
   port: chrome.runtime.Port;
@@ -41,6 +44,23 @@ function updateIcon(tabId: number) {
   });
 }
 
+function updateRequestDelayBadge(tabId: number, delay: number) {
+  if (!chrome.action) return;
+
+  chrome.action.setBadgeText({ tabId, text: formatRequestDelayBadge(delay) });
+  chrome.action.setBadgeBackgroundColor({
+    tabId,
+    color: REQUEST_DELAY_BADGE_COLOR,
+  });
+  chrome.action.setTitle({
+    tabId,
+    title:
+      delay > 0
+        ? `Spoosh DevTools (requests delayed by ${delay}ms)`
+        : "Spoosh DevTools",
+  });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "GET_DETECTION_STATUS" && message.tabId) {
     sendResponse({ detected: spooshDetectedTabs.has(message.tabId) });
@@ -65,6 +85,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (pageMessage.type === "SPOOSH_NOT_DETECTED") {
     spooshDetectedTabs.delete(tabId);
     updateIcon(tabId);
+    updateRequestDelayBadge(tabId, 0);
+  } else if (pageMessage.type === "REQUEST_DELAY_CHANGED") {
+    const { delay } = pageMessage.payload as RequestDelayChangedPayload;
+    updateRequestDelayBadge(tabId, delay);
   }
 
   const connection = tabConnections.get(tabId);

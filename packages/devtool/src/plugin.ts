@@ -1,6 +1,7 @@
 import type {
   SpooshPlugin,
   SpooshResponse,
+  PluginContext,
   RequestTracer,
   EventTracer,
   TraceOptions,
@@ -17,6 +18,7 @@ import { resolvePathString } from "@spoosh/core";
 
 import { DevToolStore } from "./store";
 import { ExtensionBridge } from "./extension-bridge";
+import { getRequestDelay } from "./request-delay";
 import type { DevToolConfig, DevToolInstanceApi } from "./types";
 import type { DedupeMode } from "@spoosh/plugin-deduplication";
 
@@ -69,6 +71,18 @@ export function devtool(
         timestamp: Date.now(),
       }),
   });
+
+  const delayRequest = async (context: PluginContext): Promise<void> => {
+    const delay = getRequestDelay();
+
+    if (delay === 0) return;
+
+    context.tracer?.("spoosh:devtool")?.log(`Request delayed by ${delay}ms`, {
+      color: "warning",
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  };
 
   return {
     name: "spoosh:devtool",
@@ -160,6 +174,7 @@ export function devtool(
       ctx.eventTracer = createEventTracer;
       ctx.pluginExecutor.registerContextEnhancer((context) => {
         context.eventTracer = createEventTracer;
+        context.beforeFetch = () => delayRequest(context);
       });
 
       const plugins = ctx.pluginExecutor

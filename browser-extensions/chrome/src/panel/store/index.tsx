@@ -29,6 +29,8 @@ export interface AppState {
   activeCount: number;
   importedSession: ImportedSession | null;
   stepUpdateOnly: boolean;
+  requestDelay: number;
+  requestDelaySupported: boolean;
 }
 
 const initialState: AppState = {
@@ -48,6 +50,8 @@ const initialState: AppState = {
   activeCount: 0,
   importedSession: null,
   stepUpdateOnly: false,
+  requestDelay: 0,
+  requestDelaySupported: false,
 };
 
 export interface StoreContextValue {
@@ -72,6 +76,7 @@ export interface StoreContextValue {
   importTraces: (data: ExportedItem[], filename: string) => void;
   clearImportedTraces: () => void;
   exportTraces: () => void;
+  setRequestDelay: (delay: number) => void;
 }
 
 const StoreContext = createContext<StoreContextValue>();
@@ -108,6 +113,8 @@ export const StoreProvider: ParentComponent = (props) => {
         activeCount: remoteStore.getActiveCount(),
         importedSession: remoteStore.getImportedSession(),
         stepUpdateOnly: remoteStore.isStepUpdateOnly(),
+        requestDelay: remoteStore.getRequestDelay(),
+        requestDelaySupported: remoteStore.isRequestDelaySupported(),
       })
     );
   };
@@ -257,6 +264,10 @@ export const StoreProvider: ParentComponent = (props) => {
     remoteStore.exportTraces();
   };
 
+  const setRequestDelay = (delay: number) => {
+    remoteStore.setRequestDelay(delay);
+  };
+
   const contextValue: StoreContextValue = {
     state,
     remoteStore,
@@ -274,6 +285,7 @@ export const StoreProvider: ParentComponent = (props) => {
     importTraces,
     clearImportedTraces,
     exportTraces,
+    setRequestDelay,
   };
 
   return (

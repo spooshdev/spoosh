@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Add request delay control in the panel bottom bar and in the extension popup
+- Show the active delay as a badge on the toolbar icon
+
 ## 0.1.1
 
 - Fix DevTools panel freeze when requests are clear.

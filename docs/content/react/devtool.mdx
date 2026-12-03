@@ -45,6 +45,25 @@ Open Chrome DevTools (`Cmd+Option+I` on Mac, `F12` on Windows) and navigate to t
 | **Sensitive Headers** | Toggle to reveal/hide auth headers with eye icon           |
 | **Export**            | Save traces as JSON for analysis                           |
 | **Settings**          | Max history size, auto-follow, show/hide passed plugins    |
+| **Request Delay**     | Add a delay to every network request to test loading UI    |
+
+## Request Delay
+
+Use this to slow down network requests during development, so you can check loading states (spinners, skeletons, disabled buttons, optimistic updates).
+
+You can set the delay in two places:
+
+- The **Delay** button in the bottom bar of the Spoosh DevTools panel
+- The extension popup (click the Spoosh icon in the browser toolbar)
+
+Pick a preset (`500ms`, `1s`, `2s`, `3s`, `5s`) or type a custom value in milliseconds (max `60000`). When a delay is on, the toolbar icon shows a badge such as `1s`.
+
+How it works:
+
+- The delay runs right before the real network call, after all plugin middleware. Cache hits and deduplicated requests are not delayed, and optimistic updates still show at once.
+- Each retry gets its own delay, the same as real latency.
+- The value is stored in `sessionStorage`, so it stays after a page reload in the same tab and is cleared when the tab is closed.
+- The request timeline shows a `Request delayed by Nms` step from `spoosh:devtool`.
 
 ## Options
 

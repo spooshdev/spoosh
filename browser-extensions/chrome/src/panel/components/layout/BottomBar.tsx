@@ -1,6 +1,7 @@
 import type { Component } from "solid-js";
 import type { PanelView } from "@devtool/types";
 import type { ThemeMode } from "../../types";
+import { RequestDelayControl } from "./RequestDelayControl";
 
 interface BottomBarProps {
   activeView: PanelView;
@@ -39,13 +40,17 @@ export const BottomBar: Component<BottomBarProps> = (props) => {
         ))}
       </div>
 
-      <button
-        class="p-1.5 text-spoosh-text-muted hover:text-spoosh-text rounded transition-colors hover:bg-spoosh-bg"
-        onClick={toggleTheme}
-        title={`Switch to ${props.theme === "light" ? "dark" : "light"} theme`}
-      >
-        {props.theme === "light" ? <MoonIcon /> : <SunIcon />}
-      </button>
+      <div class="flex items-center gap-1">
+        <RequestDelayControl />
+
+        <button
+          class="p-1.5 text-spoosh-text-muted hover:text-spoosh-text rounded transition-colors hover:bg-spoosh-bg"
+          onClick={toggleTheme}
+          title={`Switch to ${props.theme === "light" ? "dark" : "light"} theme`}
+        >
+          {props.theme === "light" ? <MoonIcon /> : <SunIcon />}
+        </button>
+      </div>
     </div>
   );
 };

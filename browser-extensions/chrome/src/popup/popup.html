@@ -66,6 +66,78 @@
     .instructions strong {
       color: #e5e5e5;
     }
+    .delay {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #222;
+    }
+    .delay[hidden] {
+      display: none;
+    }
+    .delay-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: #e5e5e5;
+      font-weight: 500;
+    }
+    .delay-value {
+      font-size: 12px;
+      color: #a3a3a3;
+    }
+    .delay-value.active {
+      color: #f59e0b;
+    }
+    .delay-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .delay-presets button,
+    .delay-custom button {
+      padding: 5px 0;
+      font: inherit;
+      font-size: 12px;
+      color: #e5e5e5;
+      background: #262626;
+      border: 1px solid #404040;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .delay-presets button:hover {
+      background: #303030;
+    }
+    .delay-presets button.selected {
+      color: #fff;
+      background: rgba(245, 158, 11, 0.25);
+      border-color: #f59e0b;
+    }
+    .delay-custom {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .delay-custom input {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 12px;
+      color: #e5e5e5;
+      background: #1a1a1a;
+      border: 1px solid #404040;
+      border-radius: 4px;
+    }
+    .delay-custom button {
+      padding: 5px 10px;
+    }
+    .delay-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #737373;
+    }
     kbd {
       display: inline-block;
       padding: 2px 6px;
@@ -95,6 +167,19 @@
     <span class="status-dot"></span>
     <span id="status-text">Checking...</span>
   </div>
+
+  <section id="delay" class="delay" hidden>
+    <div class="delay-header">
+      <span>Request delay</span>
+      <span id="delay-value" class="delay-value">Off</span>
+    </div>
+    <div id="delay-presets" class="delay-presets"></div>
+    <form id="delay-custom" class="delay-custom">
+      <input id="delay-custom-input" type="number" min="0" step="100" placeholder="Custom (ms)" />
+      <button type="submit">Set</button>
+    </form>
+    <p class="delay-hint">Delays every network request in this tab. Kept after reload until the tab is closed.</p>
+  </section>
 
   <p class="instructions">
     Open DevTools (<kbd>F12</kbd>) and navigate to the <strong>Spoosh</strong> panel to inspect requests.

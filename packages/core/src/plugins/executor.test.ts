@@ -485,6 +485,74 @@ describe("createPluginExecutor", () => {
       expect(response).toEqual({ data: "original", status: 200 });
       expect(context.temp.get("processed")).toBe(true);
     });
+
+    it("awaits beforeFetch after middlewares and before core fetch", async () => {
+      const callOrder: string[] = [];
+
+      const middleware = vi.fn().mockImplementation(async (_ctx, next) => {
+        callOrder.push("middleware-before");
+        const result = await next();
+        callOrder.push("middleware-after");
+        return result;
+      });
+
+      const plugin = createMockPlugin("test-plugin", ["read"], { middleware });
+      const executor = createPluginExecutor([plugin]);
+      const context = createMockContext({
+        beforeFetch: async () => {
+          await Promise.resolve();
+          callOrder.push("beforeFetch");
+        },
+      });
+      const coreFetch = vi.fn().mockImplementation(async () => {
+        callOrder.push("coreFetch");
+        return { data: "test", status: 200 };
+      });
+
+      await executor.executeMiddleware("read", context, coreFetch);
+
+      expect(callOrder).toEqual([
+        "middleware-before",
+        "beforeFetch",
+        "coreFetch",
+        "middleware-after",
+      ]);
+    });
+
+    it("does not call beforeFetch when a middleware returns early", async () => {
+      const beforeFetch = vi.fn().mockResolvedValue(undefined);
+      const plugin = createMockPlugin("cache", ["read"], {
+        middleware: async () => ({ data: "cached", status: 200 }),
+      });
+      const executor = createPluginExecutor([plugin]);
+      const context = createMockContext({ beforeFetch });
+      const coreFetch = vi.fn();
+
+      await executor.executeMiddleware("read", context, coreFetch);
+
+      expect(beforeFetch).not.toHaveBeenCalled();
+      expect(coreFetch).not.toHaveBeenCalled();
+    });
+
+    it("calls beforeFetch for every core fetch call", async () => {
+      const beforeFetch = vi.fn().mockResolvedValue(undefined);
+      const plugin = createMockPlugin("retry", ["read"], {
+        middleware: async (_ctx, next) => {
+          await next();
+          return next();
+        },
+      });
+      const executor = createPluginExecutor([plugin]);
+      const context = createMockContext({ beforeFetch });
+      const coreFetch = vi
+        .fn()
+        .mockResolvedValue({ data: "test", status: 200 });
+
+      await executor.executeMiddleware("read", context, coreFetch);
+
+      expect(beforeFetch).toHaveBeenCalledTimes(2);
+      expect(coreFetch).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("executeLifecycle", () => {

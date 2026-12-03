@@ -123,6 +123,20 @@ export type PluginContextBase = {
    * ```
    */
   eventTracer?: (plugin: string) => EventTracer;
+
+  /**
+   * Awaited right before the real network request, after every middleware has run.
+   * Runs once per network call, so it does not run on cache hits and runs again on each retry.
+   * Used by devtools to simulate network latency.
+   *
+   * @example
+   * ```ts
+   * pluginExecutor.registerContextEnhancer((ctx) => {
+   *   ctx.beforeFetch = () => new Promise((resolve) => setTimeout(resolve, 1000));
+   * });
+   * ```
+   */
+  beforeFetch?: () => Promise<void>;
 };
 
 /**

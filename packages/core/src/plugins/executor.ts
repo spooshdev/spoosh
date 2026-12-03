@@ -155,6 +155,8 @@ export function createPluginExecutor(
         .map((p) => p.middleware!);
 
       const tracedCoreFetch = async () => {
+        await context.beforeFetch?.();
+
         const fetchTracer = context.tracer?.("spoosh:fetch");
         fetchTracer?.log("Network request");
         return coreFetch();

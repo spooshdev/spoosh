@@ -29,6 +29,7 @@ import {
   type CacheUpdatedPayload,
   type FiltersChangedPayload,
   type TracesImportedPayload,
+  type RequestDelayChangedPayload,
 } from "../shared/protocol";
 import { CONNECTION_NAME } from "../shared/constants";
 
@@ -59,6 +60,8 @@ export class RemoteStore implements DevToolStoreInterface {
   private totalTraceCount = 0;
   private activeCount = 0;
   private stepUpdateOnly = false;
+  private requestDelay = 0;
+  private requestDelaySupported = false;
 
   constructor(tabId: number) {
     this.tabId = tabId;
@@ -200,6 +203,12 @@ export class RemoteStore implements DevToolStoreInterface {
       case "TRACES_IMPORTED":
         this.handleTracesImported(message.payload as TracesImportedPayload);
         break;
+
+      case "REQUEST_DELAY_CHANGED":
+        this.handleRequestDelayChanged(
+          message.payload as RequestDelayChangedPayload
+        );
+        break;
     }
   }
 
@@ -236,6 +245,32 @@ export class RemoteStore implements DevToolStoreInterface {
     this.importedSession = payload.importedSession;
     this.totalTraceCount = payload.totalTraceCount;
     this.activeCount = payload.activeCount;
+
+    if (payload.requestDelay !== undefined) {
+      this.requestDelay = payload.requestDelay;
+      this.requestDelaySupported = true;
+    }
+
+    this.notify();
+  }
+
+  private handleRequestDelayChanged(payload: RequestDelayChangedPayload): void {
+    this.requestDelay = payload.delay;
+    this.requestDelaySupported = true;
+    this.notify();
+  }
+
+  getRequestDelay(): number {
+    return this.requestDelay;
+  }
+
+  isRequestDelaySupported(): boolean {
+    return this.requestDelaySupported;
+  }
+
+  setRequestDelay(delay: number): void {
+    this.requestDelay = delay;
+    this.sendCommand({ type: "SET_REQUEST_DELAY", payload: { delay } });
     this.notify();
   }
 

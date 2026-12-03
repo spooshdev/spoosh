@@ -1,5 +1,10 @@
 # @spoosh/devtool
 
+## 0.9.0
+
+- Add request delay: slow down every real network request from the DevTools panel or the extension popup to test loading states
+- Requires `@spoosh/core` >= 0.20.0
+
 ## 0.8.1
 
 - Fix DevTools panel freeze when requests are clear.

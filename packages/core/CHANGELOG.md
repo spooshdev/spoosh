@@ -1,5 +1,9 @@
 # @spoosh/core
 
+## 0.20.0
+
+- Add optional `beforeFetch` hook to `PluginContext`, awaited right before the real network request (used by devtool request delay)
+
 ## 0.19.0
 
 - Add per-request `keepalive` and `priority` options (fetch transport only, ignored by XHR)

@@ -1,6 +1,7 @@
 import type { StandaloneEvent } from "@spoosh/core";
 
 import type { DevToolStore } from "./store";
+import { getRequestDelay, setRequestDelay } from "./request-delay";
 import type {
   OperationTrace,
   SubscriptionTrace,
@@ -78,6 +79,7 @@ interface FullSyncPayload {
   importedSession: ReturnType<DevToolStore["getImportedSession"]>;
   totalTraceCount: number;
   activeCount: number;
+  requestDelay: number;
 }
 
 interface ExtensionCommand {
@@ -128,6 +130,7 @@ export class ExtensionBridge {
 
     this.isEnabled = true;
     this.setupStoreSubscription();
+    this.sendRequestDelay();
   }
 
   private setupStoreSubscription(): void {
@@ -336,7 +339,22 @@ export class ExtensionBridge {
         });
         break;
       }
+
+      case "SET_REQUEST_DELAY": {
+        const delayPayload = command.payload as { delay: number };
+        setRequestDelay(delayPayload.delay);
+        this.sendRequestDelay();
+        break;
+      }
+
+      case "REQUEST_DELAY_STATUS":
+        this.sendRequestDelay();
+        break;
     }
+  }
+
+  private sendRequestDelay(): void {
+    this.sendMessage("REQUEST_DELAY_CHANGED", { delay: getRequestDelay() });
   }
 
   private sendFullSync(): void {
@@ -378,6 +396,7 @@ export class ExtensionBridge {
       importedSession: this.store.getImportedSession(),
       totalTraceCount: this.store.getTotalTraceCount(),
       activeCount: this.store.getActiveCount(),
+      requestDelay: getRequestDelay(),
     };
 
     this.sendMessage("FULL_SYNC", payload);

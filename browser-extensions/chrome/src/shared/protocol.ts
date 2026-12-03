@@ -81,6 +81,7 @@ export interface FullSyncPayload {
   importedSession: ImportedSession | null;
   totalTraceCount: number;
   activeCount: number;
+  requestDelay?: number;
 }
 
 export type PageMessageType =
@@ -103,7 +104,8 @@ export type PageMessageType =
   | "TRACES_IMPORTED"
   | "COUNT_UPDATED"
   | "PAGE_NAVIGATING"
-  | "FOCUS_PANEL";
+  | "FOCUS_PANEL"
+  | "REQUEST_DELAY_CHANGED";
 
 export interface PageMessage {
   source: typeof PAGE_MESSAGE_SOURCE;
@@ -183,6 +185,10 @@ export interface TracesImportedPayload {
   session: ImportedSession;
 }
 
+export interface RequestDelayChangedPayload {
+  delay: number;
+}
+
 export type ExtensionCommandType =
   | "REQUEST_FULL_SYNC"
   | "REQUEST_DETECTION"
@@ -192,7 +198,9 @@ export type ExtensionCommandType =
   | "DELETE_CACHE_ENTRY"
   | "CLEAR_ALL_CACHE"
   | "IMPORT_TRACES"
-  | "SET_FILTER";
+  | "SET_FILTER"
+  | "SET_REQUEST_DELAY"
+  | "REQUEST_DELAY_STATUS";
 
 export interface ExtensionCommand {
   source: typeof EXTENSION_MESSAGE_SOURCE;
@@ -216,6 +224,10 @@ export interface ImportTracesPayload {
 export interface SetFilterPayload {
   key: string;
   value: unknown;
+}
+
+export interface SetRequestDelayPayload {
+  delay: number;
 }
 
 export function serializeTrace(
